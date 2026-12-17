@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Generador de Cuestionarios Likert</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-hover: #1e40af;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 20px; background: var(--bg); color: var(--text); }
+    .container { max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: 410px 1fr; gap: 20px; align-items: start; }
+    @media (max-width: 920px) { .container { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    h1 { font-size: 1.3rem; margin: 0 0 6px; color: var(--primary); }
+    .subtitle { font-size: 0.85rem; color: var(--muted); margin: 0 0 16px; }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; }
+    input[type="text"], select, textarea {
+      width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.9rem;
+    }
+    textarea { resize: vertical; min-height: 140px; line-height: 1.4; }
+    .inline-group { display: flex; gap: 12px; flex-wrap: wrap; }
+    .checkbox-pill {
+      display: flex; align-items: center; gap: 6px; padding: 6px 12px;
+      border: 1px solid var(--border); border-radius: 6px; cursor: pointer; font-size: 0.85rem; font-weight: 500;
+      user-select: none;
+    }
+    .btn-group { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .opt-btn {
+      border: 1px solid var(--border); background: #fff; color: var(--text);
+      border-radius: 6px; padding: 9px 6px; text-align: center;
+      cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: 0.15s;
+    }
+    .opt-btn:hover { background: #e2e8f0; }
+    .opt-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-download {
+      width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 0.95rem; font-weight: 600;
+      cursor: pointer; background: var(--primary); color: #fff; transition: 0.15s;
+    }
+    .btn-download:hover { background: var(--primary-hover); }
+    .btn-secondary {
+      width: 100%; padding: 9px; border: 1px solid var(--primary); border-radius: 8px; font-size: 0.88rem; font-weight: 600;
+      cursor: pointer; background: #fff; color: var(--primary); margin-top: 8px; transition: 0.15s;
+    }
+    .btn-secondary:hover { background: #eff6ff; }
+    .hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+    .count-badge { font-size: 0.78rem; color: var(--primary); font-weight: 600; margin-top: 4px; }
+    .status-msg { font-size: 0.82rem; color: #166534; background: #dcfce7; border: 1px solid #86efac; padding: 7px 10px; border-radius: 6px; margin-top: 8px; display: none; text-align: center; }
+    .preview-wrapper { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 32px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    .doc-header { text-align: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 12px; margin-bottom: 16px; }
+    .doc-inst { font-size: 0.9rem; font-weight: 700; text-transform: uppercase; color: #334155; letter-spacing: 0.5px; }
+    .doc-title { font-size: 1.25rem; font-weight: 700; color: #0f172a; margin: 6px 0 4px; }
+    .doc-intro { font-size: 0.88rem; color: #334155; text-align: justify; margin: 12px 0; line-height: 1.45; }
+    .demo-box { display: flex; flex-wrap: wrap; gap: 20px; background: #f8fafc; border: 1px solid #cbd5e1; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 0.9rem; }
+    .legend-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 0.82rem; }
+    .legend-table th, .legend-table td { border: 1px solid #94a3b8; padding: 5px 8px; text-align: center; }
+    .legend-table th { background: #e2e8f0; color: #0f172a; }
+    .q-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .q-table th, .q-table td { border: 1px solid #64748b; padding: 7px 8px; vertical-align: middle; }
+    .q-table th { background: #1e3a8a; color: #fff; font-weight: 600; text-align: center; }
+    .q-table td.num { width: 38px; text-align: center; font-weight: 600; }
+    .q-table td.item-text { text-align: left; }
+    .q-table td.opt { text-align: center; width: 48px; font-size: 1.2rem; }
+    .empty-msg { color: var(--muted); text-align: center; font-style: italic; padding: 20px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="panel">
+    <h1>Generador de Cuestionario</h1>
+    <p class="subtitle">Configura tu escala, pega tus items y descargalo en Word.</p>
+
+    <div class="field">
+      <label for="instInput">Encabezado / Institucion</label>
+      <input type="text" id="instInput" value="UNIVERSIDAD / INSTITUCION EDUCATIVA">
+    </div>
+    <div class="field">
+      <label for="titleInput">Titulo del Cuestionario</label>
+      <input type="text" id="titleInput" value="CUESTIONARIO DE EVALUACION">
+    </div>
+    <div class="field">
+      <label for="introInput">Instrucciones</label>
+      <input type="text" id="introInput" value="Lea atentamente cada enunciado y marque con una (X) la opcion que mejor refleje su opinion.">
+    </div>
+    <div class="field">
+      <label>Puntos de la Escala</label>
+      <div class="btn-group" id="pointsGroup">
+        <button type="button" class="opt-btn" data-points="3">3 Puntos</button>
+        <button type="button" class="opt-btn active" data-points="5">5 Puntos</button>
+        <button type="button" class="opt-btn" data-points="7">7 Puntos</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>Datos sociodemograficos a incluir</label>
+      <div class="inline-group">
+        <label class="checkbox-pill"><input type="checkbox" id="chkGenero" checked> Genero</label>
+        <label class="checkbox-pill"><input type="checkbox" id="chkEdad" checked> Edad</label>
+      </div>
+    </div>
+    <div class="field">
+      <label for="scaleType">Rango de Respuesta</label>
+      <select id="scaleType">
+        <option value="acuerdo">Desde totalmente en desacuerdo hasta totalmente de acuerdo</option>
+        <option value="frecuencia">Desde nunca hasta siempre</option>
+        <option value="satisfaccion">Desde muy insatisfecho hasta muy satisfecho</option>
+        <option value="importancia">Desde nada importante hasta muy importante</option>
+        <option value="calidad">Desde muy malo / pesimo hasta muy bueno / excelente</option>
+        <option value="probabilidad">Desde nada probable hasta muy probable</option>
+        <option value="intensidad">Desde nada hasta demasiado / totalmente</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Estilo visual de las opciones</label>
+      <div class="btn-group" id="styleGroup">
+        <button type="button" class="opt-btn active" data-style="cuadros">&#9744; Cuadros</button>
+        <button type="button" class="opt-btn" data-style="estrellas">&#9734; Estrellas</button>
+        <button type="button" class="opt-btn" data-style="emojis">&#128578; Emojis</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="itemsInput">Pega tus items (uno por linea)</label>
+      <textarea id="itemsInput">El personal brinda un trato amable y respetuoso.
+Los tiempos de atencion cumplen con mis expectativas.
+La informacion proporcionada fue clara y suficiente.</textarea>
+      <div class="count-badge" id="itemCount">3 items detectados</div>
+      <div class="hint">Puedes pegar directamente desde Word o Excel; la numeracion inicial se limpia automaticamente.</div>
+    </div>
+    <button type="button" class="btn-download" id="btnDownload">Descargar en Word (.doc)</button>
+    <button type="button" class="btn-secondary" id="btnCopy">Copiar tabla para pegar en Word</button>
+    <div class="status-msg" id="statusMsg"></div>
+  </div>
+  <div class="preview-wrapper" id="previewArea"></div>
+</div>
+
+<script>
+  const SCALES = {
+    acuerdo: {
+      3: ["En desacuerdo", "Neutral", "De acuerdo"],
+      5: ["Totalmente en desacuerdo", "En desacuerdo", "Ni de acuerdo ni en desacuerdo", "De acuerdo", "Totalmente de acuerdo"],
+      7: ["Totalmente en desacuerdo", "Bastante en desacuerdo", "Algo en desacuerdo", "Ni de acuerdo ni en desacuerdo", "Algo de acuerdo", "Bastante de acuerdo", "Totalmente de acuerdo"]
+    },
+    frecuencia: {
+      3: ["Nunca", "A veces", "Siempre"],
+      5: ["Nunca", "Casi nunca / Raramente", "A veces", "Casi siempre / Frecuentemente", "Siempre"],
+      7: ["Nunca", "Casi nunca", "Raramente", "A veces", "Frecuentemente", "Casi siempre", "Siempre"]
+    },
+    satisfaccion: {
+      3: ["Insatisfecho", "Neutral", "Satisfecho"],
+      5: ["Muy insatisfecho", "Insatisfecho", "Neutral / Ni satisfecho ni insatisfecho", "Satisfecho", "Muy satisfecho"],
+      7: ["Totalmente insatisfecho", "Muy insatisfecho", "Algo insatisfecho", "Neutral", "Algo satisfecho", "Muy satisfecho", "Totalmente satisfecho"]
+    },
+    importancia: {
+      3: ["Nada importante", "Moderadamente importante", "Muy importante"],
+      5: ["Nada importante", "Poco importante", "Moderadamente importante / Neutral", "Importante", "Muy importante"],
+      7: ["Nada importante", "Muy poco importante", "Poco importante", "Neutral", "Algo importante", "Muy importante", "Extremadamente importante"]
+    },
+    calidad: {
+      3: ["Malo", "Regular", "Bueno"],
+      5: ["Muy malo / Pesimo", "Malo", "Regular", "Bueno", "Muy bueno / Excelente"],
+      7: ["Pesimo", "Muy malo", "Malo", "Regular", "Bueno", "Muy bueno", "Excelente"]
+    },
+    probabilidad: {
+      3: ["Poco probable", "Neutral", "Muy probable"],
+      5: ["Nada probable", "Poco probable", "Neutral", "Probable", "Muy probable"],
+      7: ["Nada probable", "Muy poco probable", "Poco probable", "Neutral", "Algo probable", "Muy probable", "Totalmente probable"]
+    },
+    intensidad: {
+      3: ["Nada / Poco", "Regular / Moderado", "Mucho / Totalmente"],
+      5: ["Nada", "Poco", "Regular / Moderado", "Mucho", "Demasiado / Totalmente"],
+      7: ["Nada en absoluto", "Muy poco", "Poco", "Moderado", "Bastante", "Mucho", "Totalmente"]
+    }
+  };
+
+  const EMOJIS = {
+    3: ["&#128544;", "&#128528;", "&#128516;"],
+    5: ["&#128545;", "&#128577;", "&#128528;", "&#128578;", "&#128516;"],
+    7: ["&#128545;", "&#128544;", "&#128577;", "&#128528;", "&#128578;", "&#128522;", "&#128516;"]
+  };
+
+  let currentPoints = 5;
+  let currentStyle = "cuadros";
+
+  function showStatus(text) {
+    const el = document.getElementById("statusMsg");
+    el.textContent = text;
+    el.style.display = "block";
+    setTimeout(() => { el.style.display = "none"; }, 3500);
+  }
+
+  function getParsedItems() {
+    const raw = document.getElementById("itemsInput").value;
+    return raw
+      .split(/\r?\n/)
+      .map(line => line.replace(/^\s*(\d+[\.\)\-]\s*|[\-\u2022\*]\s*)/, "").trim())
+      .filter(line => line.length > 0);
+  }
+
+  function getSymbol(index) {
+    if (currentStyle === "cuadros") return "&#9744;";
+    if (currentStyle === "estrellas") return "&#9734;";
+    return EMOJIS[currentPoints][index];
+  }
+
+  function buildDocumentHTML(forWord = false) {
+    const inst = document.getElementById("instInput").value.trim();
+    const title = document.getElementById("titleInput").value.trim();
+    const intro = document.getElementById("introInput").value.trim();
+    const includeGenero = document.getElementById("chkGenero").checked;
+    const includeEdad = document.getElementById("chkEdad").checked;
+    const scaleKey = document.getElementById("scaleType").value;
+    const labels = SCALES[scaleKey][currentPoints];
+    const items = getParsedItems();
+
+    let demoHtml = "";
+    if (includeGenero || includeEdad) {
+      const parts = [];
+      if (includeGenero) parts.push("<strong>Genero:</strong> &nbsp; &#9744; Masculino &nbsp;&nbsp; &#9744; Femenino &nbsp;&nbsp; &#9744; Otro");
+      if (includeEdad) parts.push("<strong>Edad:</strong> _______ anos");
+      if (forWord) {
+        demoHtml = `<table style="width:100%; border-collapse:collapse; margin-bottom:14px; background:#f8fafc;"><tr><td style="border:1px solid #cbd5e1; padding:8px 12px; font-size:10pt;">${parts.join(" &nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp; ")}</td></tr></table>`;
+      } else {
+        demoHtml = `<div class="demo-box">${parts.map(p => `<div>${p}</div>`).join("")}</div>`;
+      }
+    }
+
+    const legendHeader = labels.map((_, i) => `<th style="${forWord ? "border:1px solid #94a3b8; background:#e2e8f0; padding:5px; text-align:center; font-size:9pt;" : ""}">${i + 1}</th>`).join("");
+    const legendLabels = labels.map(lbl => `<td style="${forWord ? "border:1px solid #94a3b8; padding:5px; text-align:center; font-size:8.5pt;" : ""}">${lbl}</td>`).join("");
+    const optionHeaders = labels.map((_, i) => `<th style="${forWord ? "border:1px solid #64748b; background:#1e3a8a; color:#ffffff; padding:6px; text-align:center; font-size:9.5pt; width:38px;" : ""}">${i + 1}</th>`).join("");
+
+    const rowsHtml = items.length > 0
+      ? items.map((item, idx) => {
+          const opts = labels.map((_, oi) => `<td class="opt" style="${forWord ? "border:1px solid #64748b; padding:6px; text-align:center; font-size:14pt;" : ""}">${getSymbol(oi)}</td>`).join("");
+          return `
+            <tr>
+              <td class="num" style="${forWord ? "border:1px solid #64748b; padding:6px; text-align:center; font-weight:bold; font-size:9.5pt; width:32px;" : ""}">${idx + 1}</td>
+              <td class="item-text" style="${forWord ? "border:1px solid #64748b; padding:6px 8px; text-align:left; font-size:9.5pt;" : ""}">${item}</td>
+              ${opts}
+            </tr>`;
+        }).join("")
+      : `<tr><td colspan="${2 + currentPoints}" class="empty-msg" style="border:1px solid #64748b; padding:14px; text-align:center;">Agrega al menos un item en el cuadro de texto.</td></tr>`;
+
+    return `
+      <div class="doc-header" style="${forWord ? "text-align:center; border-bottom:2px solid #1e3a8a; padding-bottom:8px; margin-bottom:12px;" : ""}">
+        <div class="doc-inst" style="${forWord ? "font-size:10pt; font-weight:bold; color:#334155;" : ""}">${inst}</div>
+        <div class="doc-title" style="${forWord ? "font-size:14pt; font-weight:bold; color:#0f172a; margin-top:4px;" : ""}">${title}</div>
+      </div>
+      <p class="doc-intro" style="${forWord ? "font-size:10pt; color:#1e293b; text-align:justify; margin:10px 0;" : ""}"><strong>Instrucciones:</strong> ${intro}</p>
+      ${demoHtml}
+      <p style="font-size:${forWord ? "9.5pt" : "0.85rem"}; font-weight:bold; margin:8px 0 4px;">Valoracion (${labels[0]} &rarr; ${labels[labels.length - 1]}):</p>
+      <table class="legend-table" style="${forWord ? "width:100%; border-collapse:collapse; margin-bottom:14px;" : ""}">
+        <thead><tr>${legendHeader}</tr></thead>
+        <tbody><tr>${legendLabels}</tr></tbody>
+      </table>
+      <table class="q-table" style="${forWord ? "width:100%; border-collapse:collapse;" : ""}">
+        <thead>
+          <tr>
+            <th style="${forWord ? "border:1px solid #64748b; background:#1e3a8a; color:#ffffff; padding:6px; text-align:center; font-size:9.5pt; width:32px;" : ""}">N.</th>
+            <th style="${forWord ? "border:1px solid #64748b; background:#1e3a8a; color:#ffffff; padding:6px; text-align:left; font-size:9.5pt;" : ""}">Items / Enunciados</th>
+            ${optionHeaders}
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
+  }
+
+  function renderPreview() {
+    const items = getParsedItems();
+    document.getElementById("itemCount").textContent = `${items.length} item${items.length === 1 ? "" : "s"} detectado${items.length === 1 ? "" : "s"}`;
+    document.getElementById("previewArea").innerHTML = buildDocumentHTML(false);
+  }
+
+  function downloadWord() {
+    const bodyContent = buildDocumentHTML(true);
+    const wordDoc = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:w="urn:schemas-microsoft-com:office:word"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+  <meta charset="utf-8">
+  <title>Cuestionario</title>
+  <style>
+    body { font-family: Calibri, Arial, sans-serif; color: #1e293b; }
+    @page { size: A4; margin: 2cm; }
+  </style>
+</head>
+<body>${bodyContent}</body>
+</html>`;
+
+    const rawTitle = document.getElementById("titleInput").value.trim().toLowerCase().replace(/[^a-z0-9]+/g, "_") || "cuestionario";
+    const fileName = `${rawTitle}.doc`;
+
+    try {
+      const blob = new Blob(["\ufeff", wordDoc], { type: "application/msword;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }, 200);
+      showStatus("Descargando " + fileName + "...");
+    } catch (err) {
+      const base64Data = btoa(unescape(encodeURIComponent(wordDoc)));
+      const a = document.createElement("a");
+      a.href = "data:application/msword;base64," + base64Data;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showStatus("Archivo generado.");
+    }
+  }
+
+  function copyForWord() {
+    const preview = document.getElementById("previewArea");
+    const range = document.createRange();
+    range.selectNodeContents(preview);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    try {
+      document.execCommand("copy");
+      sel.removeAllRanges();
+      showStatus("Copiado. Pegalo en Word con Ctrl + V.");
+    } catch (e) {
+      showStatus("Selecciona la vista previa y presiona Ctrl + C.");
+    }
+  }
+
+  document.getElementById("pointsGroup").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-points]");
+    if (!btn) return;
+    currentPoints = parseInt(btn.dataset.points, 10);
+    document.querySelectorAll("#pointsGroup .opt-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderPreview();
+  });
+
+  document.getElementById("styleGroup").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-style]");
+    if (!btn) return;
+    currentStyle = btn.dataset.style;
+    document.querySelectorAll("#styleGroup .opt-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    renderPreview();
+  });
+
+  ["instInput", "titleInput", "introInput", "itemsInput"].forEach(id => {
+    document.getElementById(id).addEventListener("input", renderPreview);
+  });
+  ["chkGenero", "chkEdad", "scaleType"].forEach(id => {
+    document.getElementById(id).addEventListener("change", renderPreview);
+  });
+
+  document.getElementById("btnDownload").addEventListener("click", downloadWord);
+  document.getElementById("btnCopy").addEventListener("click", copyForWord);
+
+  renderPreview();
+</script>
+</body>
+</html>
